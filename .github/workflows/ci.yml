@@ -30,9 +30,6 @@ jobs:
       - name: Build plugin (.so)
         run: go build -buildmode=plugin -o bin/loglint.so ./plugin/
 
-      - name: Build (all packages)
-        run: go build ./...
-
       - name: Run go vet
         run: go vet ./...
 
