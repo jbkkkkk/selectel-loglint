@@ -55,6 +55,9 @@ func checkForbiddenChars(pass *analysis.Pass, pos token.Pos, msg string, lit *as
 
 	for _, r := range runes {
 		switch {
+		case unicode.IsLetter(r):
+			prevWasPunct = false
+
 		case r >= '0' && r <= '9':
 			prevWasPunct = false
 

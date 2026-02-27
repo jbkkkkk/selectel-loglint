@@ -20,7 +20,6 @@ type modulePlugin struct {
 func New(settings any) (register.LinterPlugin, error) {
 	cfg := analyzer.GetDefaultConfig()
 	if m, ok := settings.(map[string]any); ok {
-		// Apply rules configuration
 		if rules, ok := m["rules"].(map[string]any); ok {
 			if lowercaseStart, ok := rules["lowercase_start"].(bool); ok {
 				cfg.Rules.LowercaseStart = lowercaseStart
@@ -36,7 +35,6 @@ func New(settings any) (register.LinterPlugin, error) {
 			}
 		}
 		
-		// Apply sensitive configuration
 		if sensitive, ok := m["sensitive"].(map[string]any); ok {
 			if keywords, ok := sensitive["keywords"].([]any); ok {
 				cfg.Sensitive.Keywords = make([]string, len(keywords))

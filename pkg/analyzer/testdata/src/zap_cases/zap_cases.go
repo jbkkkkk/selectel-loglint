@@ -10,27 +10,27 @@ func TestCases() {
 
 	sugar := logger.Sugar()
 
-	logger.Info("Starting server")
-	logger.Error("Failed to connect")
-	logger.Info("starting server")
-	
-	logger.Info("запуск сервера")
-	logger.Error("ошибка подключения")
-	logger.Info("starting server")
-	
-	logger.Info("server started!🚀")
-	logger.Error("connection failed!!!")
-	logger.Warn("warning...")
-	logger.Info("server started")
-	
-	logger.Info("user password: secret123")
-	logger.Error("token=abc123")
-	password := "secret"
-	logger.Info("user authenticated", zap.String("password", password))
-	logger.Info("user authenticated")
+	logger.Info("Starting server")    // want `log message must start with a lowercase letter`
+	logger.Error("Failed to connect") // want `log message must start with a lowercase letter`
+	logger.Info("starting server")    // OK
 
-	sugar.Info("Starting server")
-	sugar.Error("Failed to connect")
-	sugar.Infow("user authenticated", "password", password)
-	sugar.Infow("user authenticated")
+	logger.Info("запуск сервера")      // want `log message must be in English only`
+	logger.Error("ошибка подключения") // want `log message must be in English only`
+	logger.Info("starting server")     // OK
+
+	logger.Info("server started! 🚀") // want `log message must not contain emojis`
+	logger.Error("connection failed!!!")     // want `log message must not contain consecutive punctuation marks`
+	logger.Warn("warning...")               // want `log message must not contain consecutive punctuation marks`
+	logger.Info("server started")           // OK
+
+	logger.Info("user password: secret123")                              // want `log message may contain sensitive data \(keyword "password" found\)`
+	logger.Error("token=abc123")                                         // want `log message may contain sensitive data \(keyword "token" found\)`
+	password := "secret"                                                 //nolint
+	logger.Info("user logged in", zap.String("password", password))     // want `log argument may expose sensitive data \(variable "password" matches keyword "password"\)`
+	logger.Info("user logged in")                                        // OK
+
+	sugar.Info("Starting server")    // want `log message must start with a lowercase letter`
+	sugar.Error("Failed to connect") // want `log message must start with a lowercase letter`
+	sugar.Infow("user logged in", "password", password) // OK
+	sugar.Infow("user logged in")                       // OK
 }

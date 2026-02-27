@@ -3,6 +3,7 @@ package analyzer
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -41,7 +42,6 @@ type logCallInfo struct {
 	Logger string
 }
 
-
 func isLogCall(pass *analysis.Pass, call *ast.CallExpr) *logCallInfo {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -58,16 +58,12 @@ func isLogCall(pass *analysis.Pass, call *ast.CallExpr) *logCallInfo {
 		return nil
 	}
 
-	pkg := obj.Pkg()
-	if pkg == nil {
-		return nil
-	}
-
-	pkgPath := pkg.Path()
 	method := sel.Sel.Name
 
-	if pkgPath == "log/slog" {
-		if isSlogMethod(method) {
+	if pkgName, ok := obj.(*types.PkgName); ok {
+		pkgPath := pkgName.Imported().Path()
+
+		if pkgPath == "log/slog" && isSlogMethod(method) {
 			msgArg := extractSlogMessageArg(call, method)
 			if msgArg == nil {
 				return nil
@@ -80,10 +76,8 @@ func isLogCall(pass *analysis.Pass, call *ast.CallExpr) *logCallInfo {
 				Logger: "slog",
 			}
 		}
-	}
 
-	if pkgPath == "go.uber.org/zap" {
-		if isZapMethod(method) {
+		if pkgPath == "go.uber.org/zap" && isZapMethod(method) {
 			msgArg := extractZapMessageArg(call, method)
 			if msgArg == nil {
 				return nil
@@ -95,6 +89,54 @@ func isLogCall(pass *analysis.Pass, call *ast.CallExpr) *logCallInfo {
 				Call:   call,
 				Logger: "zap",
 			}
+		}
+
+		return nil
+	}
+
+	typ := pass.TypesInfo.TypeOf(ident)
+	if typ == nil {
+		return nil
+	}
+	if ptr, ok := typ.(*types.Pointer); ok {
+		typ = ptr.Elem()
+	}
+	named, ok := typ.(*types.Named)
+	if !ok {
+		return nil
+	}
+	pkg := named.Obj().Pkg()
+	if pkg == nil {
+		return nil
+	}
+
+	pkgPath := pkg.Path()
+
+	if pkgPath == "log/slog" && isSlogMethod(method) {
+		msgArg := extractSlogMessageArg(call, method)
+		if msgArg == nil {
+			return nil
+		}
+		return &logCallInfo{
+			Pos:    call.Pos(),
+			MsgArg: msgArg,
+			Args:   call.Args,
+			Call:   call,
+			Logger: "slog",
+		}
+	}
+
+	if pkgPath == "go.uber.org/zap" && isZapMethod(method) {
+		msgArg := extractZapMessageArg(call, method)
+		if msgArg == nil {
+			return nil
+		}
+		return &logCallInfo{
+			Pos:    call.Pos(),
+			MsgArg: msgArg,
+			Args:   call.Args,
+			Call:   call,
+			Logger: "zap",
 		}
 	}
 
