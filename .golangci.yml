@@ -1,0 +1,26 @@
+linters-settings:
+  custom:
+    loglint:
+      path: ./bin/loglint.so
+      description: Validates log entries for style and security rules
+      original-url: github.com/jbkkkkk/selectel-loglint
+      settings:
+        enabled_rules:
+          lowercase_start: true
+          no_specials: true
+          sensitive_data: true
+          english_only: true
+        sensitive_keywords:
+          - "password"
+          - "token"
+          - "secret"
+          - "custom_keyword"
+          - "api_key"
+          - "private_key"
+
+linters:
+  enable:
+    - loglint
+
+issues:
+  exclude-use-default: false
